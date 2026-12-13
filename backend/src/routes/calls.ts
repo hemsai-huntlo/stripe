@@ -3,9 +3,11 @@ import {
   createCall,
   endCall,
   ensureCustomer,
+  getCall,
   getCallDetail,
   recordUsage,
 } from "../lib/ledger.js";
+import { emitUsage } from "../lib/metering.js";
 
 const router = Router();
 
@@ -52,17 +54,38 @@ router.post("/:callId/usage", (req, res) => {
     return;
   }
 
-  const result = recordUsage(callId, {
+  const usageInput = {
     turnId,
     sttSeconds: Number(sttSeconds) || 0,
     llmInputTokens: Number(llmInputTokens) || 0,
     llmOutputTokens: Number(llmOutputTokens) || 0,
     ttsChars: Number(ttsChars) || 0,
-  });
+  };
+
+  const result = recordUsage(callId, usageInput);
 
   if ("error" in result) {
     res.status(404).json(errorBody("not_found", `Call ${callId} not found`));
     return;
+  }
+
+  // Fire-and-forget metering; ledger is source of truth for the response.
+  if (!result.duplicate) {
+    const call = getCall(callId);
+    if (call) {
+      emitUsage({
+        customerId: call.customerId,
+        callId,
+        turnId: usageInput.turnId,
+        sttSeconds: usageInput.sttSeconds,
+        llmInputTokens: usageInput.llmInputTokens,
+        llmOutputTokens: usageInput.llmOutputTokens,
+        ttsChars: usageInput.ttsChars,
+      }).catch((err) => {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error("emitUsage unexpected error:", msg);
+      });
+    }
   }
 
   res.json({
