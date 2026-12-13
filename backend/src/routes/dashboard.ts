@@ -4,7 +4,7 @@ import { getProfitability } from "../lib/ledger.js";
 const router = Router();
 
 /** GET /dashboard/profitability?customerId=cus_... */
-router.get("/profitability", (req, res) => {
+router.get("/profitability", async (req, res) => {
   const customerId =
     typeof req.query.customerId === "string" ? req.query.customerId : "";
 
@@ -15,7 +15,7 @@ router.get("/profitability", (req, res) => {
     return;
   }
 
-  res.json(getProfitability(customerId));
+  res.json(await getProfitability(customerId));
 });
 
 export default router;

@@ -59,13 +59,16 @@ async function emitMetronome(
 ): Promise<"ok" | "error"> {
   try {
     const timestamp = new Date().toISOString();
+    // Send properties.value as a string — Metronome property filters / SUM
+    // treat event properties as strings; numeric JSON values are coerced on
+    // ingest but string is the documented shape.
     const events = meters.map(({ eventName, value }) => ({
       transaction_id: `${input.callId}:${input.turnId}:${eventName}`,
       customer_id: input.customerId,
       event_type: eventName,
       timestamp,
       properties: {
-        value,
+        value: String(value),
         call_id: input.callId,
         turn_id: input.turnId,
       },

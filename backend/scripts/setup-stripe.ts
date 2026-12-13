@@ -1,10 +1,13 @@
 /**
  * Idempotent Stripe sandbox setup for Talkmeter metering.
- * Creates billing meters, credit product/price, and a demo customer.
+ * Creates billing meters, credit product/price, a demo Stripe customer,
+ * and a matching Metronome customer (ingest alias = Stripe customer id).
  * Safe to re-run — existing resources are reused.
  */
 import "dotenv/config";
 import Stripe from "stripe";
+import { metronomeFetch } from "../src/lib/metronome.js";
+import { setupMetronome } from "./setup-metronome.js";
 
 const METER_SPECS = [
   { event_name: "stt_seconds", display_name: "STT Seconds" },
@@ -127,6 +130,59 @@ async function main() {
     customerStatus = "created";
   }
 
+  // --- Metronome customer (ingest alias = Stripe demo customer id) ---
+  let metronomeCustomerId: string;
+  let metronomeStatus: string;
+
+  const listRes = await metronomeFetch(
+    `/v1/customers?ingest_alias=${encodeURIComponent(customer.id)}&limit=1`,
+  );
+  const listText = await listRes.text();
+  if (!listRes.ok) {
+    abort(
+      `Metronome list customers failed: status ${listRes.status}${listText ? `: ${listText.slice(0, 400)}` : ""}`,
+    );
+  }
+
+  let listed: { data?: { id: string }[] } = {};
+  try {
+    listed = JSON.parse(listText) as { data?: { id: string }[] };
+  } catch {
+    abort(`Metronome list customers: could not parse body: ${listText.slice(0, 400)}`);
+  }
+
+  if (listed.data && listed.data.length > 0) {
+    metronomeCustomerId = listed.data[0]!.id;
+    metronomeStatus = "already existed";
+  } else {
+    // Metronome rejects specifying both external_id and ingest_aliases.
+    const createBody = {
+      name: DEMO_NAME,
+      ingest_aliases: [customer.id],
+    };
+    const createRes = await metronomeFetch("/v1/customers", {
+      method: "POST",
+      body: JSON.stringify(createBody),
+    });
+    const createText = await createRes.text();
+    if (!createRes.ok) {
+      abort(
+        `Metronome create customer failed: status ${createRes.status}${createText ? `: ${createText.slice(0, 400)}` : ""}`,
+      );
+    }
+    let created: { data?: { id: string }; id?: string } = {};
+    try {
+      created = JSON.parse(createText) as { data?: { id: string }; id?: string };
+    } catch {
+      abort(`Metronome create customer: could not parse body: ${createText.slice(0, 400)}`);
+    }
+    metronomeCustomerId = created.data?.id ?? created.id ?? "";
+    if (!metronomeCustomerId) {
+      abort(`Metronome create customer: no id in response: ${createText.slice(0, 400)}`);
+    }
+    metronomeStatus = "created";
+  }
+
   // --- Summary (IDs only — never the API key) ---
   console.log("\n=== Talkmeter Stripe setup summary ===\n");
   for (const m of meterResults) {
@@ -135,6 +191,13 @@ async function main() {
   console.log(`product: ${product.id} (${productStatus})`);
   console.log(`price:   ${price.id} (${priceStatus})  lookup_key=${PRICE_LOOKUP_KEY}`);
   console.log(`demo customer: ${customer.id} (${customerStatus})  email=${DEMO_EMAIL}`);
+  console.log(
+    `metronome customer: ${metronomeCustomerId} (${metronomeStatus})  ingest_alias=${customer.id}`,
+  );
+
+  // --- Metronome metrics / products / rate card ---
+  await setupMetronome({ demoMetronomeCustomerId: metronomeCustomerId });
+
   console.log("\nDone.");
 }
 

@@ -8,7 +8,10 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "setup:stripe": "tsx scripts/setup-stripe.ts"
+    "migrate": "tsx scripts/migrate.ts",
+    "setup:stripe": "tsx scripts/setup-stripe.ts",
+    "setup:metronome": "tsx scripts/setup-metronome.ts",
+    "verify:metronome": "tsx scripts/verify-metronome.ts"
   },
   "keywords": [],
   "type": "module",
@@ -16,12 +19,14 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "pg": "^8.23.1",
     "stripe": "^23.3.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2"
   }
