@@ -142,7 +142,8 @@ Handles payment success → adds a credit grant → pushes `topup_succeeded` on 
 ## Open questions (settle these with each other)
 
 - [ ] Prices per unit (credits per STT second / 1k tokens / 1k TTS chars) and real vendor costs. They live in backend config.
-- [ ] Which TTS vendor?
-- [ ] Turn-based confirmed? (this contract assumes yes)
-- [ ] Metronome: real sandbox or faked rating step?
+- [ ] Which TTS vendor? (shortlist: Groq Orpheus or Deepgram Aura-2)
+- [x] Turn-based: yes
+- [x] Metronome: real sandbox
+- [ ] Who owns the price math: Metronome rates usage; Stripe handles payments, credit grants, top-ups. Don't rate in both.
 - [ ] Low threshold and auto top-up amount (draft: 100 and 1000 credits)
