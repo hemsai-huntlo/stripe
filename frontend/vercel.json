@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "functions": {
+    "api/ai.js": {
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/ai/(.*)",
+      "destination": "/api/ai"
+    },
+    {
+      "source": "/api/billing/:path*",
+      "destination": "https://talkmeter-backend-1086381478275.asia-south1.run.app/:path*"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

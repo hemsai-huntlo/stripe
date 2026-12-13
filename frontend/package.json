@@ -1,0 +1,33 @@
+{
+  "name": "talkmeter-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently --kill-others --names client,server \"npm:dev:client\" \"npm:dev:server\"",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"tests/*.test.js\"",
+    "dev:client": "vite",
+    "dev:server": "node --watch-path=server --watch-path=src/data server/index.js"
+  },
+  "dependencies": {
+    "@deepgram/sdk": "^5.23.0",
+    "axios": "^1.22.0",
+    "concurrently": "^10.1.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "groq-sdk": "^1.6.0",
+    "lucide-react": "^1.91.0",
+    "multer": "^2.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.2"
+  }
+}
